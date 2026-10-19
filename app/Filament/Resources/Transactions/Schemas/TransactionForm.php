@@ -121,6 +121,15 @@ class TransactionForm
                                     ->label('Categoria')
                                     ->relationship('category', 'name', fn(Builder $query, Get $get): Builder => $query->where('type', $get('type')))
                                     ->required(),
+                                Select::make('necessity')
+                                    ->label('Necessidade')
+                                    ->options([
+                                        Transaction::NECESSARY => 'Necessário',
+                                        Transaction::AVOIDABLE => 'Evitável',
+                                    ])
+                                    ->placeholder('Não classificado')
+                                    ->visible(fn(Get $get): bool => $get('type') === Transaction::EXPENSE)
+                                    ->helperText('Esse gasto poderia ter sido evitado?'),
                                 Toggle::make('is_paid')
                                     ->label('Pago')
                                     ->inline(false)

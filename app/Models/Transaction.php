@@ -19,11 +19,19 @@ class Transaction extends Model
 
     public const INCOME = 'income';
 
+    public const NECESSARY = 'necessary';
+
+    public const AVOIDABLE = 'avoidable';
+
     protected static function boot()
     {
         parent::boot();
 
         static::saving(function ($model) {
+            if ($model->type !== self::EXPENSE) {
+                $model->necessity = null;
+            }
+
             if ($model->payment_method == 'credit') {
                 if ($model->invoice_id == null || $model->isDirty('transaction_date') || $model->isDirty('credit_card_id')) {
                     $invoice = Invoice::invoiceByTransaction($model);

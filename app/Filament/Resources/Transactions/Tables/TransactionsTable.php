@@ -6,12 +6,15 @@ use App\Filament\Imports\NubankCreditImporter;
 use App\Filament\Imports\NubankDebitImporter;
 use App\Helpers\FormatCurrency;
 use App\Models\Transaction;
+use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ImportAction;
 use Filament\Forms\Components\DatePicker;
+use Filament\Notifications\Notification;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Filters\Filter;
@@ -19,9 +22,30 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 class TransactionsTable
 {
+    /**
+     * Update direto no banco: a classificação não afeta fatura/parcelas,
+     * então não precisa disparar os hooks do model. Só despesas são alteradas.
+     */
+    protected static function classify(Collection $records, string $necessity): void
+    {
+        $updated = Transaction::query()
+            ->whereIn('id', $records->pluck('id'))
+            ->where('type', Transaction::EXPENSE)
+            ->update(['necessity' => $necessity]);
+
+        $ignored = $records->count() - $updated;
+
+        Notification::make()
+            ->title($updated . ' ' . ($updated === 1 ? 'despesa classificada' : 'despesas classificadas'))
+            ->body($ignored > 0 ? $ignored . ' sem alteração (rendas não são classificadas).' : null)
+            ->success()
+            ->send();
+    }
+
     public static function configure(Table $table): Table
     {
         return $table
@@ -65,6 +89,23 @@ class TransactionsTable
                 TextColumn::make('amount')->label('Valor')
                     ->formatStateUsing(fn(string $state): string => FormatCurrency::getFormatCurrency($state)),
                 TextColumn::make('transaction_date')->label('Data da Transação')->date('d/m/Y'),
+                TextColumn::make('necessity')
+                    ->label('Necessidade')
+                    ->badge()
+                    ->getStateUsing(fn(Transaction $record): ?string => $record->type === Transaction::EXPENSE
+                        ? ($record->necessity ?? 'unclassified')
+                        : null)
+                    ->formatStateUsing(fn(string $state): string => match ($state) {
+                        Transaction::NECESSARY => 'Necessário',
+                        Transaction::AVOIDABLE => 'Evitável',
+                        default => 'Não classificado',
+                    })
+                    ->color(fn(string $state): string => match ($state) {
+                        Transaction::NECESSARY => 'success',
+                        Transaction::AVOIDABLE => 'warning',
+                        default => 'gray',
+                    })
+                    ->placeholder('—'),
                 ToggleColumn::make('is_paid')->label('Pago'),
             ])
             ->filters([
@@ -109,6 +150,20 @@ class TransactionsTable
                         'credit' => 'Crédito',
                         'pix' => 'Pix',
                     ]),
+                SelectFilter::make('necessity')
+                    ->label('Necessidade')
+                    ->options([
+                        Transaction::NECESSARY => 'Necessário',
+                        Transaction::AVOIDABLE => 'Evitável',
+                        'unclassified' => 'Não classificado',
+                    ])
+                    ->query(function (Builder $query, array $data): Builder {
+                        return match ($data['value'] ?? null) {
+                            null, '' => $query,
+                            'unclassified' => $query->where('type', Transaction::EXPENSE)->whereNull('necessity'),
+                            default => $query->where('necessity', $data['value']),
+                        };
+                    }),
                 SelectFilter::make('is_paid')
                     ->label('Pago')
                     ->options([
@@ -132,6 +187,18 @@ class TransactionsTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
+                    BulkAction::make('markNecessary')
+                        ->label('Marcar como necessário')
+                        ->icon(Heroicon::OutlinedCheckCircle)
+                        ->color('success')
+                        ->action(fn(Collection $records) => static::classify($records, Transaction::NECESSARY))
+                        ->deselectRecordsAfterCompletion(),
+                    BulkAction::make('markAvoidable')
+                        ->label('Marcar como evitável')
+                        ->icon(Heroicon::OutlinedExclamationTriangle)
+                        ->color('warning')
+                        ->action(fn(Collection $records) => static::classify($records, Transaction::AVOIDABLE))
+                        ->deselectRecordsAfterCompletion(),
                     DeleteBulkAction::make(),
                 ]),
             ]);
