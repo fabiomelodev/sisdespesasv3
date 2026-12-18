@@ -31,6 +31,7 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->renderHook(PanelsRenderHook::HEAD_END, fn(): string => view('pwa.head')->render())
+            ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn(): string => view('pwa.push-button')->render())
             ->login()
             ->colors([
                 'primary' => Color::Teal,

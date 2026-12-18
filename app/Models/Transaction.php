@@ -78,6 +78,19 @@ class Transaction extends Model
         return $query->where('type', static::INCOME);
     }
 
+    /**
+     * Despesas de recorrências ativas, fora do crédito (que vão pela fatura),
+     * ainda não pagas e com data anterior a hoje.
+     */
+    public function scopeOverdueRecurring(Builder $query): Builder
+    {
+        return $query->isExpense()
+            ->notIsPaid()
+            ->where('payment_method', '!=', 'credit')
+            ->whereHas('recurringTransaction', fn(Builder $q) => $q->where('is_active', 1))
+            ->whereDate('transaction_date', '<', now()->startOfDay());
+    }
+
     public function scopeIsPaid(Builder $query): Builder
     {
         return $query->where('is_paid', 1);

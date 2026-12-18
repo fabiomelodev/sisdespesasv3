@@ -26,6 +26,46 @@ self.addEventListener('activate', (event) => {
     );
 });
 
+self.addEventListener('push', (event) => {
+    let data = {};
+
+    try {
+        data = event.data ? event.data.json() : {};
+    } catch (e) {
+        data = { body: event.data ? event.data.text() : '' };
+    }
+
+    event.waitUntil(
+        self.registration.showNotification(data.title || 'Controle de Despesas', {
+            body: data.body || '',
+            icon: new URL('icons/icon-192.png', self.registration.scope).href,
+            badge: new URL('icons/icon-192.png', self.registration.scope).href,
+            tag: data.tag || undefined,
+            data: { url: data.url || new URL('admin', self.registration.scope).href },
+        })
+    );
+});
+
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+
+    const target = (event.notification.data && event.notification.data.url) || new URL('admin', self.registration.scope).href;
+
+    event.waitUntil(
+        self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (windows) => {
+            const open = windows.find((client) => client.url.startsWith(self.registration.scope));
+
+            if (open) {
+                await open.focus();
+
+                return 'navigate' in open ? open.navigate(target) : undefined;
+            }
+
+            return self.clients.openWindow(target);
+        })
+    );
+});
+
 self.addEventListener('fetch', (event) => {
     const { request } = event;
 
