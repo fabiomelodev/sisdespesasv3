@@ -4,7 +4,7 @@
     "short_name": "Despesas",
     "description": "Controle financeiro pessoal mensal",
     "lang": "pt-BR",
-    "start_url": "./admin",
+    "start_url": "./",
     "scope": "./",
     "display": "standalone",
     "orientation": "portrait",

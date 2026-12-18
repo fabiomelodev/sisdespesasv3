@@ -76,7 +76,7 @@ class SendOverdueNotifications extends Command
             return Command::SUCCESS;
         }
 
-        $result = WebPushNotifier::sendToAll($title, $body, url('admin'), 'overdue-digest');
+        $result = WebPushNotifier::sendToAll($title, $body, url('/'), 'overdue-digest');
 
         $this->info("{$result['sent']} enviada(s), {$result['removed']} inscrição(ões) expirada(s) removida(s), {$result['failed']} falha(s).");
 

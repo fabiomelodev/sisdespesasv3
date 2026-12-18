@@ -28,7 +28,7 @@ class AdminPanelProvider extends PanelProvider
         return $panel
             ->default()
             ->id('admin')
-            ->path('admin')
+            ->path('')
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->renderHook(PanelsRenderHook::HEAD_END, fn(): string => view('pwa.head')->render())
             ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn(): string => view('pwa.push-button')->render())

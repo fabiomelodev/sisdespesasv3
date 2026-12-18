@@ -4,11 +4,15 @@ use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\ReportController;
 use App\Models\Invoice;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// O painel agora fica na raiz; mantém links antigos (/admin/...) funcionando.
+Route::get('/admin/{path?}', function (Request $request, ?string $path = null) {
+    $query = $request->getQueryString();
+
+    return redirect('/' . $path . ($query ? '?' . $query : ''), 301);
+})->where('path', '.*');
 
 Route::get('/relatorio', [ReportController::class, 'show'])->name('report.show');
 

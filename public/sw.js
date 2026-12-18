@@ -41,7 +41,7 @@ self.addEventListener('push', (event) => {
             icon: new URL('icons/icon-192.png', self.registration.scope).href,
             badge: new URL('icons/icon-192.png', self.registration.scope).href,
             tag: data.tag || undefined,
-            data: { url: data.url || new URL('admin', self.registration.scope).href },
+            data: { url: data.url || self.registration.scope },
         })
     );
 });
@@ -49,7 +49,7 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
     event.notification.close();
 
-    const target = (event.notification.data && event.notification.data.url) || new URL('admin', self.registration.scope).href;
+    const target = (event.notification.data && event.notification.data.url) || self.registration.scope;
 
     event.waitUntil(
         self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (windows) => {
