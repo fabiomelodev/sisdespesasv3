@@ -3,7 +3,7 @@
 namespace App\Filament\Pages;
 
 use Filament\Pages\Dashboard as BaseDashboard;
-use App\Filament\Widgets\{AvoidableExpensesStatsWidget, CategoryBudgetAlertsWidget, ControlFinancialStatsOverview, CreditCardLimitAlertsWidget, InvoicesTableWidget, RecurringTransactionsNextMonthWidget, RecurringTransactionsTableWidget, TotalTransactionsExpenseByCategoriesTableWidget, TransactionsChartBarYearWidget, TransactionsChartWidget};
+use App\Filament\Widgets\{OverdueInvoicesWidget, AvoidableExpensesStatsWidget, CategoryBudgetAlertsWidget, ControlFinancialStatsOverview, CreditCardLimitAlertsWidget, InvoicesTableWidget, RecurringTransactionsNextMonthWidget, RecurringTransactionsTableWidget, TotalTransactionsExpenseByCategoriesTableWidget, TransactionsChartBarYearWidget, TransactionsChartWidget};
 use App\Livewire\CategoryExpenseAnalysisTable;
 use App\Livewire\InvoicesNextMontTableWidget;
 use Filament\Forms\Components\DatePicker;
@@ -51,6 +51,7 @@ class Dashboard extends BaseDashboard
     public function getWidgets(): array
     {
         return [
+            OverdueInvoicesWidget::class,
             ControlFinancialStatsOverview::class,
             AvoidableExpensesStatsWidget::class,
             CategoryBudgetAlertsWidget::class,
