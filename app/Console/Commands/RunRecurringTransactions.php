@@ -63,6 +63,7 @@ class RunRecurringTransactions extends Command
         Transaction::create([
             'name' => $recurring->name,
             'type' => $recurring->type,
+            'necessity' => $recurring->necessity,
             'amount' => $recurring->amount,
             'payment_method' => $recurring->payment_method,
             'transaction_date' => $transaction_date,

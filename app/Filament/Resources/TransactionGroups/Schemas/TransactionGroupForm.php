@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\TransactionGroups\Schemas;
 
+use App\Models\Transaction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -62,6 +63,14 @@ class TransactionGroupForm
                                     ->label('Categoria')
                                     ->relationship('category', 'name', fn(Builder $query): Builder => $query->isExpense())
                                     ->required(),
+                                Select::make('necessity')
+                                    ->label('Necessidade')
+                                    ->options([
+                                        Transaction::NECESSARY => 'Necessário',
+                                        Transaction::AVOIDABLE => 'Evitável',
+                                    ])
+                                    ->placeholder('Não classificado')
+                                    ->helperText('Aplicada a todas as parcelas.'),
                                 Select::make('credit_card_id')
                                     ->label('Cartão de Crédito')
                                     ->relationship('creditCard', 'name', fn(Builder $query): Builder => $query->where('is_active', true))

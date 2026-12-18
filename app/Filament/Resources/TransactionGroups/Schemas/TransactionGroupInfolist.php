@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\TransactionGroups\Schemas;
 
 use App\Helpers\FormatCurrency;
+use App\Models\Transaction;
 use App\Models\TransactionGroup;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Grid;
@@ -73,6 +74,15 @@ class TransactionGroupInfolist
                                     ->label('Conta Bancária'),
                                 TextEntry::make('category.name')
                                     ->label('Categoria'),
+                                TextEntry::make('necessity')
+                                    ->label('Necessidade')
+                                    ->badge()
+                                    ->placeholder('Não classificado')
+                                    ->formatStateUsing(fn(string $state): string => match ($state) {
+                                        Transaction::NECESSARY => 'Necessário',
+                                        Transaction::AVOIDABLE => 'Evitável',
+                                    })
+                                    ->color(fn(string $state): string => $state === Transaction::AVOIDABLE ? 'warning' : 'success'),
                                 TextEntry::make('creditCard.name')
                                     ->label('Cartão de Crédito')
                                     ->visible(fn(TransactionGroup $record): bool => $record->credit_card_id !== null),

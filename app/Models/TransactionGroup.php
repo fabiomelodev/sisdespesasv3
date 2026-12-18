@@ -33,6 +33,7 @@ class TransactionGroup extends Model
                 Transaction::create([
                     'name' => $model->name . ' ' . $i . '/' . $model->installments,
                     'type' => 'expense',
+                    'necessity' => $model->necessity,
                     'amount' => $amount,
                     'payment_method' => $model->payment_method,
                     'installment_number' => $i,
