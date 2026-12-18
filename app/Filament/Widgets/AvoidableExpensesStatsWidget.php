@@ -16,6 +16,11 @@ class AvoidableExpensesStatsWidget extends StatsOverviewWidget
 
     protected int|string|array $columnSpan = 'full';
 
+    protected function getColumns(): int|array|null
+    {
+        return 4;
+    }
+
     protected function getStats(): array
     {
         $start = filled($this->pageFilters['startDate'] ?? null)
@@ -71,13 +76,15 @@ class AvoidableExpensesStatsWidget extends StatsOverviewWidget
                     . FormatCurrency::getFormatCurrency($previousAvoidable)
                 )
                 ->descriptionIcon($trendIcon)
-                ->color($trendColor),
+                ->color($trendColor)
+                ->columnSpan(2),
 
             Stat::make('Despesas sem Classificação', $pending)
                 ->description($pending > 0
                     ? 'Classifique para a análise ficar completa'
                     : 'Tudo classificado neste período')
-                ->color($pending > 0 ? 'warning' : 'success'),
+                ->color($pending > 0 ? 'warning' : 'success')
+                ->columnSpan(2),
         ];
     }
 }
