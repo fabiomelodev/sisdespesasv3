@@ -3,10 +3,12 @@
         x-data="pushNotifications({
             publicKey: @js(config('webpush.vapid.public_key')),
             url: @js(route('push.store')),
+            testUrl: @js(route('push.test')),
             csrf: @js(csrf_token()),
         })"
         x-show="supported"
         x-cloak
+        class="flex items-center"
     >
         <x-filament::icon-button
             icon="heroicon-o-bell"
@@ -21,6 +23,13 @@
             label="Desativar notificações de contas vencidas"
             x-show="subscribed"
             x-on:click="unsubscribe()"
+            x-bind:disabled="busy"
+        />
+        <x-filament::icon-button
+            icon="heroicon-o-paper-airplane"
+            label="Enviar notificação de teste"
+            x-show="subscribed"
+            x-on:click="test()"
             x-bind:disabled="busy"
         />
     </div>
@@ -100,6 +109,50 @@
                         this.notify('Notificações ativadas', 'Você será avisado sobre faturas e contas vencidas.');
                     } catch (error) {
                         this.notify('Não foi possível ativar', error.message, 'danger');
+                    } finally {
+                        this.busy = false;
+                    }
+                },
+
+                async test() {
+                    this.busy = true;
+
+                    try {
+                        const registration = await navigator.serviceWorker.ready;
+                        const subscription = await registration.pushManager.getSubscription();
+
+                        if (!subscription) {
+                            this.subscribed = false;
+                            this.notify('Dispositivo não inscrito', 'Ative as notificações novamente.', 'warning');
+
+                            return;
+                        }
+
+                        const response = await fetch(config.testUrl, {
+                            method: 'POST',
+                            headers: this.headers(),
+                            body: JSON.stringify({ endpoint: subscription.endpoint }),
+                        });
+
+                        const result = await response.json().catch(() => ({}));
+
+                        if (!response.ok) {
+                            if (response.status === 404) {
+                                this.subscribed = false;
+                            }
+
+                            this.notify('Teste não enviado', result.message || 'Erro ' + response.status, 'danger');
+                        } else if (result.removed > 0) {
+                            this.subscribed = false;
+                            await subscription.unsubscribe();
+                            this.notify('Inscrição expirada', 'O serviço de push recusou este dispositivo. Ative as notificações novamente.', 'warning');
+                        } else if (result.failed > 0) {
+                            this.notify('Falha no envio', (result.errors || []).join(' | ') || 'O serviço de push recusou a mensagem.', 'danger');
+                        } else {
+                            this.notify('Teste enviado', 'A notificação deve aparecer em instantes neste dispositivo.');
+                        }
+                    } catch (error) {
+                        this.notify('Não foi possível testar', error.message, 'danger');
                     } finally {
                         this.busy = false;
                     }

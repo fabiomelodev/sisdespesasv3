@@ -18,5 +18,6 @@ Route::get('/relatorio', [ReportController::class, 'show'])->name('report.show')
 
 Route::middleware('auth')->group(function () {
     Route::post('/push-subscriptions', [PushSubscriptionController::class, 'store'])->name('push.store');
+    Route::post('/push-subscriptions/test', [PushSubscriptionController::class, 'test'])->name('push.test');
     Route::delete('/push-subscriptions', [PushSubscriptionController::class, 'destroy'])->name('push.destroy');
 });
