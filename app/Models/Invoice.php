@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -39,6 +40,28 @@ class Invoice extends Model
                 });
             }
         });
+    }
+
+    /**
+     * Faturas não pagas com vencimento anterior a hoje e com despesas
+     * (total em totalExpenses), da mais antiga para a mais recente.
+     */
+    public static function overdue(): Collection
+    {
+        return static::query()
+            ->with('creditCard')
+            ->select('invoices.*')
+            ->selectSub(function ($query) {
+                $query->from('transactions')
+                    ->selectRaw('COALESCE(SUM(amount), 0)')
+                    ->whereColumn('transactions.invoice_id', 'invoices.id')
+                    ->where('type', 'expense');
+            }, 'totalExpenses')
+            ->where('is_paid', false)
+            ->whereDate('due_date', '<', Carbon::today())
+            ->having('totalExpenses', '>', 0)
+            ->orderBy('due_date')
+            ->get();
     }
 
     public function scopeIsPaid(Builder $query): Builder

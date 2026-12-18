@@ -4,10 +4,9 @@ namespace App\Filament\Widgets;
 
 use App\Filament\Pages\Dashboard;
 use App\Models\Invoice;
-use Carbon\Carbon;
 use Filament\Notifications\Notification;
 use Filament\Widgets\Widget;
-use Illuminate\Support\Collection;
+use Illuminate\Database\Eloquent\Collection;
 
 class OverdueInvoicesWidget extends Widget
 {
@@ -21,25 +20,11 @@ class OverdueInvoicesWidget extends Widget
     }
 
     /**
-     * Faturas não pagas com vencimento anterior a hoje e com despesas.
      * Independe do filtro de período do dashboard.
      */
     public static function overdueInvoices(): Collection
     {
-        return Invoice::query()
-            ->with('creditCard')
-            ->select('invoices.*')
-            ->selectSub(function ($query) {
-                $query->from('transactions')
-                    ->selectRaw('COALESCE(SUM(amount), 0)')
-                    ->whereColumn('transactions.invoice_id', 'invoices.id')
-                    ->where('type', 'expense');
-            }, 'totalExpenses')
-            ->where('is_paid', false)
-            ->whereDate('due_date', '<', Carbon::today())
-            ->having('totalExpenses', '>', 0)
-            ->orderBy('due_date')
-            ->get();
+        return Invoice::overdue();
     }
 
     public function markAsPaid(int $invoiceId): void
